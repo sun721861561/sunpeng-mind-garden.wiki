@@ -1,6 +1,13 @@
 
-`SELECT a.id, a.balance + 10 AS adjusted
+`
+SELECT a.id, a.balance + 10 AS adjusted
 FROM public.parser_demo AS a
 WHERE a.id = 42 AND a.status = 'active'
 ORDER BY adjusted DESC
-LIMIT 5;`
+LIMIT 5;
+`
+
+## 1. 词法分析：字节如何成为 token
+`int core_yylex(core_YYSTYPE *value,
+              YYLTYPE *location,
+              core_yyscan_t scanner);`
