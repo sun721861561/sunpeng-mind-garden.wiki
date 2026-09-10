@@ -11,3 +11,7 @@ LIMIT 5;
 `int core_yylex(core_YYSTYPE *value,
               YYLTYPE *location,
               core_yyscan_t scanner);`
+它通过三部分返回结果：
+`return 值  = token 类型
+*value     = token 的附带内容
+*location  = token 起始字节偏移`
