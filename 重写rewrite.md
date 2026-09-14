@@ -62,7 +62,7 @@ WHERE expired AND vip IS NOT TRUE;
 内部类型：QSRC_QUAL_INSTEAD_RULE
 ```
 
-4. 条件 DO ALSO
+### 4. 条件 DO ALSO
 
 满足条件时附加执行动作，但原语句始终执行
 ```
@@ -81,12 +81,19 @@ DO ALSO
 内部类型：QSRC_NON_INSTEAD_RULE
 ```
 
-5.  DO INSTEAD NOTHING
+### 5.  DO INSTEAD NOTHING
 
 直接吞掉原始语句
 ```
 CREATE RULE block_delete AS
 ON DELETE TO protected_table
 DO INSTEAD NOTHING;
+```
 
+## Rule 的事件类型
+```
+ON SELECT
+ON INSERT
+ON UPDATE
+ON DELETE
 ```
