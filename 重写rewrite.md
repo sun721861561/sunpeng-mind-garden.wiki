@@ -33,3 +33,29 @@ DO INSTEAD
 
 内部标记：QSRC_INSTEAD_RULE
 ```
+
+3. 条件 DO INSTEAD
+```
+CREATE RULE protect_vip AS
+ON DELETE TO users
+WHERE OLD.vip
+DO INSTEAD
+    INSERT INTO delete_attempts VALUES (OLD.id);
+```
+原始
+```
+DELETE FROM users WHERE expired;
+```
+逻辑上被拆成
+```
+-- 满足规则条件
+INSERT INTO delete_attempts
+SELECT id FROM users
+WHERE expired AND vip;
+
+-- 不满足规则条件
+DELETE FROM users
+WHERE expired AND vip IS NOT TRUE;
+
+内部类型：QSRC_QUAL_INSTEAD_RULE
+```
