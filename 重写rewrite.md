@@ -1,5 +1,5 @@
 PostgreSQL 的 CREATE RULE 三种基本执行语义
-1. DO ALSO 
+### 1. DO ALSO 
 
 追加执行规则动作，原始 SQL 仍然执行。
 ```
@@ -18,7 +18,7 @@ UPDATE accounts SET balance = 100 WHERE id = 1;
 INSERT INTO audit_log ...   -- QSRC_NON_INSTEAD_RULE
 UPDATE accounts ...         -- QSRC_ORIGINAL
 ```
-2. 无条件 DO INSTEAD 
+### 2. 无条件 DO INSTEAD 
 完全替换原始语句
 ```
 CREATE RULE redirect_delete AS
@@ -34,7 +34,9 @@ DO INSTEAD
 内部标记：QSRC_INSTEAD_RULE
 ```
 
-3. 条件 DO INSTEAD
+### 3. 条件 DO INSTEAD
+
+只替换满足条件的行
 ```
 CREATE RULE protect_vip AS
 ON DELETE TO users
@@ -58,4 +60,33 @@ DELETE FROM users
 WHERE expired AND vip IS NOT TRUE;
 
 内部类型：QSRC_QUAL_INSTEAD_RULE
+```
+
+4. 条件 DO ALSO
+
+满足条件时附加执行动作，但原语句始终执行
+```
+CREATE RULE audit_large_update AS
+ON UPDATE TO accounts
+WHERE NEW.balance > 100000
+DO ALSO
+    INSERT INTO audit_log VALUES (NEW.id);
+
+```
+效果
+```
+满足条件：原 UPDATE + INSERT 日志
+不满足条件：只执行原 UPDATE
+
+内部类型：QSRC_NON_INSTEAD_RULE
+```
+
+5.  DO INSTEAD NOTHING
+
+直接吞掉原始语句
+```
+CREATE RULE block_delete AS
+ON DELETE TO protected_table
+DO INSTEAD NOTHING;
+
 ```
