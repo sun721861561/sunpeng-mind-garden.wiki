@@ -1,4 +1,12 @@
-PostgreSQL 的 CREATE RULE 三种基本执行语义
+PostgreSQL 的 CREATE RULE 
+
+## 是否替代原语句
+```
+三种基本执行语义
+DO ALSO: 追加执行
+DO INSTEAD: 替代执行
+DO ... NOTHING: 没有规则动作
+```
 ### 1. DO ALSO 
 
 追加执行规则动作，原始 SQL 仍然执行。
