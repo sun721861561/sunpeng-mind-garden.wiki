@@ -1,5 +1,16 @@
 PostgreSQL 的 CREATE RULE 
 
+## 总结
+| 类型               | 原始语句                 | 规则动作         |
+| ------------------ | ------------------------ | ---------------- |
+| DO ALSO action     | 保留                     | 执行             |
+| DO INSTEAD action  | 删除                     | 执行             |
+| 条件 DO ALSO       | 保留                     | 条件满足时执行   |
+| 条件 DO INSTEAD    | 不满足条件的部分保留     | 条件满足时执行   |
+| DO INSTEAD NOTHING | 删除                     | 无               |
+| DO ALSO NOTHING    | 保留                     | 无               |
+
+
 ## 是否替代原语句
 ```
 三种基本执行语义
