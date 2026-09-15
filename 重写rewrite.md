@@ -141,5 +141,9 @@ QueryRewrite(Query *parsetree)
     ...
 }
 ```
+* Step 1 RewriteQuery:处理 INSERT/UPDATE/DELETE/MERGE 上的规则(以及可更新视图改写)。这一步会"横向"产生多条查询。
+* Step 2 fireRIRrules:对每一条查询"纵向"展开其内部引用的视图、子查询、RLS。
+* Step 3:重写后原查询可能已不在结果中(被 INSTEAD 替换),需要重新指定谁来设置命令结果标签(如 UPDATE 5)。
 
-主入口 QueryRewrite
+### RewriteQuery
+1. 先递归处理 WITH 子句里的数据修改语句
