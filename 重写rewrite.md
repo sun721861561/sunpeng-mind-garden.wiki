@@ -1,4 +1,4 @@
-# PostgreSQL 的 CREATE RULE 
+# 1. PostgreSQL 的 CREATE RULE 
 
 ## 总结
 | 类型               | 原始语句                 | 规则动作         |
@@ -117,9 +117,29 @@ ON UPDATE
 ON DELETE
 ```
 
-# rewriter原理
+# 2. rewriter原理
+## 1. 简介
 重写器的输入是一棵 Query,输出是一个 Query 链表(List)。一条语句进去,可能出来 0 条(DO INSTEAD NOTHING)、1 条(普通/视图展开)或多条(DO ALSO 规则)。
 
 重写做的事本质上只有两类:
 规则系统(Rule System):CREATE RULE 定义的重写规则,包括视图赖以实现的 ON SELECT DO INSTEAD 规则。
 视图/RLS 展开:视图内联、行级安全策略、CTE 的 SEARCH/CYCLE 展开、可自动更新视图的改写。
+
+## 2. 主入口 QueryRewrite
+```
+List *
+QueryRewrite(Query *parsetree)
+{
+    /* Step 1: 应用所有非 SELECT 规则,可能得到 0~多个 query */
+    querylist = RewriteQuery(parsetree, NIL, 0, 0);
+
+    /* Step 2: 对每个 query 应用所有 RIR(视图/SELECT)规则 */
+    foreach(l, querylist)
+        results = lappend(results, fireRIRrules((Query *) lfirst(l), NIL));
+
+    /* Step 3: 决定哪一个结果 query 负责设置命令标签(canSetTag) */
+    ...
+}
+```
+
+主入口 QueryRewrite
