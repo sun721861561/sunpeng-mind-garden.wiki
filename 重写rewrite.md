@@ -205,6 +205,9 @@ junk 工作列:
 从`relation->rd_rules` (relcache 里缓存的规则集)中挑出当前表sql和`event` 匹配的规则。
 #### 4. 触发规则`fireRules`
 `fireRules()` 的“触发”不是立即执行规则 SQL，而是遍历`matchLocks()` 选出的规则，把每个规则动作改写成可执行的`Query` ，并决定原查询是否保留、替换或增加条件。
+
+把“有条件 INSTEAD”拆成互补的两条路径：满足条件走规则动作，不满足或为 NULL 时走修改后的原查询.
+
 四个输出：规则动作列表、`instead_flag` 、`returning_flag` 、`qual_product`
 * 规则动作列表：改写后的规则动作 Query 列表
 * instead_flag：是否存在无条件 INSTEAD
