@@ -202,5 +202,54 @@ junk 工作列:
   )
 ```
 #### 3. 收集匹配的规则
-从`relation->rd_rules` (relcache 里缓存的规则集)中挑出`event` 匹配的规则。
+从`relation->rd_rules` (relcache 里缓存的规则集)中挑出当前表sql和`event` 匹配的规则。
 #### 4. 触发规则`fireRules`
+`fireRules()` 的“触发”不是立即执行规则 SQL，而是遍历`matchLocks()` 选出的规则，把每个规则动作改写成可执行的`Query` ，并决定原查询是否保留、替换或增加条件。
+四个输出：规则动作列表、`instead_flag` 、`returning_flag` 、`qual_product`
+* 规则动作列表：改写后的规则动作 Query 列表
+* instead_flag：是否存在无条件 INSTEAD
+* returning_flag：是否有规则动作承接原查询 RETURNING
+* 条件 INSTEAD 情况下，增加反条件后的原查询副本
+完整示例
+```
+CREATE RULE audit_order AS
+ON INSERT TO orders
+DO ALSO
+    INSERT INTO audit_log(order_id, amount)
+    VALUES (NEW.id, NEW.amount);
+
+CREATE RULE redirect_large_order AS
+ON INSERT TO orders
+WHERE NEW.amount > 1000
+DO INSTEAD
+    INSERT INTO large_orders(id, amount)
+    VALUES (NEW.id, NEW.amount);
+```
+用户执行
+```
+INSERT INTO orders(id, amount)
+VALUES (1, 1500);
+```
+`matchLocks()` 返回两个规则。
+`fireRules()` 产出：
+```
+results:
+  Query A:
+    INSERT audit_log
+    VALUES (1, 1500)
+    querySource = QSRC_NON_INSTEAD_RULE
+
+  Query B:
+    INSERT large_orders
+    VALUES (1, 1500)
+    WHERE 1500 > 1000
+    querySource = QSRC_QUAL_INSTEAD_RULE
+
+instead_flag  = false
+returning_flag = false
+
+qual_product:
+  INSERT orders
+  VALUES (1, 1500)
+  WHERE (1500 > 1000) IS NOT TRUE
+```
