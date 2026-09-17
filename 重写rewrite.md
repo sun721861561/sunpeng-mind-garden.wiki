@@ -147,3 +147,33 @@ QueryRewrite(Query *parsetree)
 
 ### RewriteQuery
 1. 先递归处理 WITH 子句里的数据修改语句
+
+数据修改 CTE 必须保持“一次执行”
+```
+CREATE RULE r
+AS ON INSERT TO target
+DO ALSO INSERT INTO audit ...;
+```
+原查询
+```
+WITH changed AS (
+    DELETE FROM source RETURNING *
+)
+INSERT INTO target
+SELECT * FROM changed;
+```
+如果允许重写
+```
+Query 1:
+  WITH changed AS (DELETE FROM source RETURNING *)
+  INSERT INTO target ...
+
+Query 2:
+  WITH changed AS (DELETE FROM source RETURNING *)
+  INSERT INTO audit ...
+```
+问题是`changed` 被复制了两份。两棵 Query 各自执行自己的 CTE：
+```
+第一次 DELETE source
+第二次再次 DELETE source
+```
