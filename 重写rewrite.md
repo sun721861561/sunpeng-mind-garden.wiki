@@ -179,5 +179,25 @@ Query 2:
 ```
 #### 2. 目标列归一化`rewriteTargetListIU`
 职责是把用户写的、可能残缺乱序的目标列整理成 与表物理列一一对应的标准形式.
-* 用一个`new_tles[numattrs]` 数组按`resno` 归位,避免 O(N²) 扫描;junk 列(ORDER BY 表达式、系统列引用等)单独收集追加到末尾。
+* 用一个`new_tles[numattrs]` 数组按`resno` 归位,避免 O(N²) 扫描;junk 列单独收集追加到末尾。
 * 补默认值
+* 过滤dropped列，未指定列置null，planner处理
+```
+UPDATE users
+SET (name, age) = (
+    SELECT new_name, new_age
+    FROM staging
+    WHERE staging.id = users.id
+);
+```
+```
+普通目标列:
+  name = PARAM_MULTIEXPR(subquery=1, column=1)
+  age  = PARAM_MULTIEXPR(subquery=1, column=2)
+
+junk 工作列:
+  MULTIEXPR_SUBLINK(
+      SELECT new_name, new_age
+      FROM staging ...
+  )
+```
