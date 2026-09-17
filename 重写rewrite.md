@@ -201,3 +201,6 @@ junk 工作列:
       FROM staging ...
   )
 ```
+#### 3. 收集匹配的规则
+从`relation->rd_rules` (relcache 里缓存的规则集)中挑出`event` 匹配的规则。
+#### 4. 触发规则`fireRules`
