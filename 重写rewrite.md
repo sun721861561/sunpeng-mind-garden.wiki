@@ -178,3 +178,6 @@ Query 2:
 第二次再次 DELETE source
 ```
 #### 2. 目标列归一化`rewriteTargetListIU`
+职责是把用户写的、可能残缺乱序的目标列整理成 与表物理列一一对应的标准形式.
+* 用一个`new_tles[numattrs]` 数组按`resno` 归位,避免 O(N²) 扫描;junk 列(ORDER BY 表达式、系统列引用等)单独收集追加到末尾。
+* 补默认值
