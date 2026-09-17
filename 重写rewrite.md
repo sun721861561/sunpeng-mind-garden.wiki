@@ -146,7 +146,7 @@ QueryRewrite(Query *parsetree)
 * Step 3:重写后原查询可能已不在结果中(被 INSTEAD 替换),需要重新指定谁来设置命令结果标签(如 UPDATE 5)。
 
 ### RewriteQuery
-1. 先递归处理 WITH 子句里的数据修改语句
+#### 1. 先递归处理 WITH 子句里的数据修改语句
 
 数据修改 CTE 必须保持“一次执行”
 ```
@@ -177,3 +177,4 @@ Query 2:
 第一次 DELETE source
 第二次再次 DELETE source
 ```
+#### 2. 目标列归一化`rewriteTargetListIU`
