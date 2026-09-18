@@ -145,7 +145,7 @@ QueryRewrite(Query *parsetree)
 * Step 2 fireRIRrules:对每一条查询"纵向"展开其内部引用的视图、子查询、RLS。
 * Step 3:重写后原查询可能已不在结果中(被 INSTEAD 替换),需要重新指定谁来设置命令结果标签(如 UPDATE 5)。
 
-### RewriteQuery
+### RewriteQuery（处理写）
 #### 1. 先递归处理 WITH 子句里的数据修改语句
 
 数据修改 CTE 必须保持“一次执行”
@@ -348,4 +348,63 @@ typedef struct rewrite_event
 
 而是：
   [INSERT audit, UPDATE b, UPDATE a]
+```
+### fireRIRrules（处理读）
+PostgreSQL 的普通视图本质上就是一条特殊的 ON SELECT 规则。`fireRIRrules()` 的职责是：
+
+递归遍历一棵 Query 中所有可能包含查询的地方，将视图 RTE 替换为视图定义子查询，并为最终暴露出的基表注入 RLS 条件。
+```
+CREATE TABLE accounts (
+    id        int,
+    tenant_id int,
+    balance   numeric,
+    active    bool
+);
+
+ALTER TABLE accounts ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY tenant_policy ON accounts
+USING (tenant_id = current_setting('app.tenant_id')::int);
+
+CREATE VIEW active_accounts AS
+SELECT id, tenant_id, balance
+FROM accounts
+WHERE active;
+
+CREATE VIEW rich_accounts AS
+SELECT id, balance
+FROM active_accounts
+WHERE balance > 1000;
+```
+执行
+```
+SELECT *
+FROM rich_accounts
+WHERE id IN (
+    SELECT id FROM active_accounts WHERE balance > 5000
+);
+```
+初始 Query 近似：
+```
+outer Query
+├── rtable[1] = rich_accounts      RTE_RELATION
+├── WHERE id IN (SubLink)
+└── SubLink Query
+    └── rtable[1] = active_accounts RTE_RELATION
+```
+`fireRIRrules()` 后：
+```
+outer Query
+├── rtable[1] = RTE_SUBQUERY
+│   └── rich_accounts definition
+│       └── rtable = RTE_SUBQUERY
+│           └── active_accounts definition
+│               └── accounts RTE
+│                   └── securityQuals:
+│                       tenant_id = current tenant
+└── SubLink Query
+    └── active_accounts definition
+        └── accounts RTE
+            └── securityQuals:
+                tenant_id = current tenant
 ```
