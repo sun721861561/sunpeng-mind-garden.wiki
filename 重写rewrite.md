@@ -408,3 +408,27 @@ outer Query
             └── securityQuals:
                 tenant_id = current tenant
 ```
+语音上近似
+```
+SELECT *
+FROM (
+    SELECT id, balance
+    FROM (
+        SELECT id, tenant_id, balance
+        FROM accounts
+        WHERE active
+          AND tenant_id = current_tenant
+    ) active_accounts
+    WHERE balance > 1000
+) rich_accounts
+WHERE id IN (
+    SELECT id
+    FROM (
+        SELECT id, tenant_id, balance
+        FROM accounts
+        WHERE active
+          AND tenant_id = current_tenant
+    ) active_accounts
+    WHERE balance > 5000
+);
+```
