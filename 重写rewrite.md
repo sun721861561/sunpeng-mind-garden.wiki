@@ -257,3 +257,53 @@ qual_product:
   VALUES (1, 1500)
   WHERE (1500 > 1000) IS NOT TRUE
 ```
+
+#### 5. rewriteRuleAction
+把创建规则时独立保存、引用伪关系 OLD/NEW 的规则动作 Query，嫁接到本次实际触发规则的原查询 Query 上。
+`rewriteRuleAction()` 实现的是一次 查询树级别的宏展开和变量绑定。
+
+原查询
+```
+UPDATE accounts AS a
+SET balance = a.balance * r.factor
+FROM rates AS r
+JOIN regions AS g ON g.id = r.region_id
+WHERE a.rate_id = r.id
+  AND g.enabled;
+```
+rtable情况
+```
+1 accounts    目标表
+2 rates
+3 regions
+4 rates JOIN regions    JOIN RTE
+```
+```
+CREATE RULE audit_account AS
+ON UPDATE TO accounts
+DO ALSO
+    INSERT INTO account_audit
+    VALUES (OLD.id, OLD.balance, NEW.balance);
+```
+规则rtable
+```
+1 OLD
+2 NEW
+3 account_audit
+```
+合并后
+```
+1 accounts
+2 rates
+3 regions
+4 JOIN RTE
+5 OLD              通常不再使用
+6 NEW              稍后不再使用
+7 account_audit
+
+OLD 被重定向
+OLD.id      Var(5,1) → Var(1,1)
+OLD.balance Var(5,2) → Var(1,2)
+NEW暂时不变，后面会改成对应表达式
+NEW.balance → Var(6,2) → Var(1,balance) * Var(2,factor)
+```
