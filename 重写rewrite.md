@@ -310,3 +310,42 @@ NEW.balance → Var(6,2) → Var(1,balance) * Var(2,factor)
 2. 权限校验
 原查询sql的权限和规则sql的权限都要有。
 3. 原查询WHERE条件补充到规则
+
+#### 6. 可自动更新视图`rewriteTargetView`
+把对视图的写入改写成对 基表 的写入
+
+#### 7. 递归重写 product queries + 递归检测
+规则改写后的query也可能再触发规则，需要递归判断。
+规则动作也是普通 Query
+→ 可能再次触发规则
+→ 深度优先递归，直到没有新 Query
+→ 将结果展平为 List<Query>
+
+
+为了防止出现递归环造成无限递归，需要有递归检测，检测结构体
+```
+关系 OID + 规则事件类型
+typedef struct rewrite_event
+{
+    Oid     relation;
+    CmdType event;
+} rewrite_event;
+``` 
+```
+(a, UPDATE)
+  → (b, INSERT) 
+   → ...
+    → (a, UPDATE)
+```
+展平,planner 后续逐个规划这些 Query
+```
+不是：
+  UPDATE a
+    children:
+      UPDATE b
+        children:
+          INSERT audit
+
+而是：
+  [INSERT audit, UPDATE b, UPDATE a]
+```
