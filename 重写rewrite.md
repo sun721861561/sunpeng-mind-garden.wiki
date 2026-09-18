@@ -259,7 +259,7 @@ qual_product:
 ```
 
 #### 5. rewriteRuleAction
-把创建规则时独立保存、引用伪关系 OLD/NEW 的规则动作 Query，嫁接到本次实际触发规则的原查询 Query 上。
+1. 把创建规则时独立保存、引用伪关系 OLD/NEW 的规则动作 Query，嫁接到本次实际触发规则的原查询 Query 上。
 `rewriteRuleAction()` 实现的是一次 查询树级别的宏展开和变量绑定。
 
 原查询
@@ -307,3 +307,6 @@ OLD.balance Var(5,2) → Var(1,2)
 NEW暂时不变，后面会改成对应表达式
 NEW.balance → Var(6,2) → Var(1,balance) * Var(2,factor)
 ```
+2. 权限校验
+原查询sql的权限和规则sql的权限都要有。
+3. 原查询WHERE条件补充到规则
